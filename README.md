@@ -1,6 +1,6 @@
 # Maronix Labs
 
-An independent agency website built with React, TypeScript, Vite, Tailwind CSS, Framer Motion and Lucide. No Lovable account or runtime is involved. All assets are local; there are no font subscriptions or analytics trackers. The site is editable in VS Code. The supplied Maronix Labs wordmark appears in the header and footer, adapted to off-white and dusty rose on a transparent background.
+An independent agency website built with React, TypeScript, Vite, Tailwind CSS, Framer Motion and Lucide.  
 
 ## Start locally
 
