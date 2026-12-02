@@ -17,8 +17,58 @@ export async function onRequestPost({request,env}:{request:Request;env:Env}):Pro
   const checked=await verification.json() as {success:boolean;hostname?:string};
   if(!verification.ok||!checked.success||checked.hostname!==new URL(env.ALLOWED_ORIGIN).hostname)return json({error:'Spam verification failed. Please retry the check.'},400);
   const delivery=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({from:env.CONTACT_FROM,to:[env.CONTACT_TO],reply_to:email,subject:`Maronix Labs inquiry: ${service}`,text:`Name: ${name}\nEmail: ${email}\nCompany: ${company||'Not provided'}\nService: ${service}\nBudget: ${budget||'Not provided'}\n\n${description}`}),signal:AbortSignal.timeout(15000)});
-  if(!delivery.ok)return json({error:'Your inquiry could not be delivered. Please try again shortly.'},502);
-  return json({ok:true});
+if (!delivery.ok) {
+  return json({
+    error: 'Your inquiry could not be delivered. Please try again shortly.'
+  }, 502);
+}
+
+// Send automatic confirmation to the client
+let confirmationSent = false;
+
+try {
+  const confirmation = await fetch(
+    'https://api.resend.com/emails',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: env.CONTACT_FROM,
+        to: [email],
+        reply_to: env.CONTACT_TO,
+        subject: 'Thank you for contacting Maronix Labs',
+        text: `Hi ${name},
+
+Thank you for reaching out to Maronix Labs.
+
+We have successfully received your project inquiry regarding ${service}.
+
+We will review your requirements and get back to you shortly to discuss the next steps.
+
+We look forward to working with you.
+
+Best regards,
+Maronix Labs
+AI & Software Development
+https://maronixlabs.com`
+      }),
+      signal: AbortSignal.timeout(15000)
+    }
+  );
+
+  confirmationSent = confirmation.ok;
+
+  if (!confirmationSent) {
+    console.error('Client confirmation failed:', confirmation.status);
+  }
+} catch {
+  console.error('Unable to send client confirmation.');
+}
+
+return json({ ok: true, confirmationSent });
  }catch{return json({error:'Unable to send right now. Please try again shortly.'},502)}
 }
 export const onRequestGet=()=>json({error:'Method not allowed.'},405);
